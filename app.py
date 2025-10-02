@@ -154,16 +154,18 @@ def create_books_retrieval_qa_tool():
 ####################################################################
 # Similarity Search (Recipes)
 ####################################################################
+# ? Recipes tools updated to return plain text formatted recipes instead of JSON
 def create_recipes_similarity_search_tool():
     @tool
-    def get_recipes_similarity_search(input: str) -> str:
+    def get_recipes_similarity_search(input: str):
         """
         Tool to perform a simple similarity search on the 'recipes' vector store.
-        Returns the top matching chunks as JSON.
+        Returns the top matching recipes as plain text.
         """
         query = input.strip()
-        results = perform_recipes_similarity_search (query, chat_llm, recipes_vector_store)
-        return json.dumps(results, default=str)
+        results = perform_recipes_similarity_search(query, chat_llm, recipes_vector_store)
+        # results should be a list of formatted recipe strings
+        return "\n\n".join(results)  # Return as plain text, not JSON
     return get_recipes_similarity_search
 
 
@@ -172,14 +174,14 @@ def create_recipes_similarity_search_tool():
 ####################################################################
 def create_recipes_self_query_tool():
     @tool
-    def get_recipes_self_query(input: str) -> str:
+    def get_recipes_self_query(input: str):
         """
         Tool for searching recipes with metadata-based self-query retrieval.
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
         results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        return "\n\n".join(results)
     return get_recipes_self_query
 
 ####################################################################
@@ -187,14 +189,14 @@ def create_recipes_self_query_tool():
 ####################################################################
 def create_recipes_multi_query_tool():
     @tool
-    def get_recipes_multi_query(input: str) -> str:
+    def get_recipes_multi_query(input: str):
         """
         Tool for searching recipes with metadata-based self-query and multi-query retrieval .
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
         results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        return "\n\n".join(results)
     return get_recipes_multi_query
 
 
