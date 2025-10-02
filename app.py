@@ -121,18 +121,34 @@ memory = MemorySaver()
 def format_recipes_from_json(results_json):
     recipes = json.loads(results_json)
     formatted = []
+    # * Updated to remove unknown recipes
     for recipe in recipes:
-        # Assuming recipe is a dict with keys like 'recipe_title', 'recipe_type', etc.
+        recipe_data = recipe.get("recipe", {})
+        metadata = recipe_data.get("metadata", {})
+        # Check for recipe_found if present
+        if metadata.get("recipe_found") is False:
+            continue
+        title = metadata.get("recipe_title", "").strip()
+        instructions = recipe_data.get("text", "").strip()
+        # Skip if title or instructions are missing
+        if not title or not instructions:
+            continue
+        recipe_type = metadata.get("recipe_type", "")
+        cuisine = metadata.get("cuisine", "")
+        special_considerations = metadata.get("special_considerations", [])
+        ingredients = metadata.get("ingredients", [])
+        date_issued = metadata.get("date_issued", "")
+        source = metadata.get("source", "ChefBoost AI")
         formatted.append(
-            f"Title: {recipe.get('recipe_title', 'Unknown')}\n"
-            f"Recipe Type: {recipe.get('recipe_type', 'Unknown')}\n"
-            f"Cuisine: {recipe.get('cuisine', 'Unknown')}\n"
-            f"Special Considerations: {', '.join(recipe.get('special_considerations', []))}\n"
+            f"Title: {title}\n"
+            f"Recipe Type: {recipe_type}\n"
+            f"Cuisine: {cuisine}\n"
+            f"Special Considerations: {', '.join(special_considerations) if isinstance(special_considerations, list) else special_considerations}\n"
             f"Ingredients:\n" +
-            "\n".join(f"- {ing}" for ing in recipe.get('ingredients', [])) + "\n"
-            f"Instructions:\n{recipe.get('instructions', 'No instructions provided')}\n"
-            f"Source: {recipe.get('source', 'ChefBoost AI')}\n"
-            f"Date: {recipe.get('date_issued', 'Unknown')}\n"
+            "\n".join(f"- {ing}" for ing in ingredients) + "\n"
+            f"Instructions:\n{instructions}\n"
+            f"Source: {source}\n"
+            f"Date: {date_issued}\n"
         )
     return "\n\n".join(formatted)
 
@@ -150,7 +166,7 @@ def create_books_similarity_search_tool():
         Returns the top matching chunks as JSON.
         """
         query = input.strip()
-        # ?
+        # ? could break function call from the json.dumps
         # results = perform_books_similarity_search(query, books_vector_store)
         # 'perform_similarity_search' might return Documents or a custom structure.
         # Convert it to JSON or a string
@@ -170,7 +186,7 @@ def create_books_retrieval_qa_tool():
         Tool for short Q&A over the 'books' corpus using retrieval QA.
         """
         query = input.strip()
-        # ?
+        # ? could break function call from the json.dumps
         # chain_result = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
         # Typically returns a dict with 'answer', 'sources', 'source_documents', etc.
         # return json.dumps(chain_result, default=str)
@@ -189,7 +205,7 @@ def create_recipes_similarity_search_tool():
         Returns the top matching chunks as JSON.
         """
         query = input.strip()
-        # ?
+        # ? could break function call from the json.dumps
         # results = perform_recipes_similarity_search (query, chat_llm, recipes_vector_store)
         # return json.dumps(results, default=str)
         results_json = json.dumps(perform_recipes_similarity_search (query, chat_llm, recipes_vector_store), default=str)
@@ -208,7 +224,7 @@ def create_recipes_self_query_tool():
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
-        # ?
+        # ? could break function call from the json.dumps
         # results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
         # return json.dumps(results, default=str)
         results_json = json.dumps(perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator()), default=str)
@@ -226,7 +242,7 @@ def create_recipes_multi_query_tool():
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
-        # ?
+        # ? could break function call from the json.dumps
         # results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
         # return json.dumps(results, default=str)
         results_json = json.dumps(perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator()), default=str)
