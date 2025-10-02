@@ -115,6 +115,27 @@ recipes_vector_store = SupabaseVectorStore(
 # Define MemorySaver instance for langgraph agent
 memory = MemorySaver()
 
+# * Trying suggestion from GitHub Copilot
+# import json
+# * Add a function to format recipes from JSON to the required text format
+def format_recipes_from_json(results_json):
+    recipes = json.loads(results_json)
+    formatted = []
+    for recipe in recipes:
+        # Assuming recipe is a dict with keys like 'recipe_title', 'recipe_type', etc.
+        formatted.append(
+            f"Title: {recipe.get('recipe_title', 'Unknown')}\n"
+            f"Recipe Type: {recipe.get('recipe_type', 'Unknown')}\n"
+            f"Cuisine: {recipe.get('cuisine', 'Unknown')}\n"
+            f"Special Considerations: {', '.join(recipe.get('special_considerations', []))}\n"
+            f"Ingredients:\n" +
+            "\n".join(f"- {ing}" for ing in recipe.get('ingredients', [])) + "\n"
+            f"Instructions:\n{recipe.get('instructions', 'No instructions provided')}\n"
+            f"Source: {recipe.get('source', 'ChefBoost AI')}\n"
+            f"Date: {recipe.get('date_issued', 'Unknown')}\n"
+        )
+    return "\n\n".join(formatted)
+
 
 # Create the agent tools for the RAG functions
 
@@ -129,10 +150,13 @@ def create_books_similarity_search_tool():
         Returns the top matching chunks as JSON.
         """
         query = input.strip()
-        results = perform_books_similarity_search(query, books_vector_store)
+        # ?
+        # results = perform_books_similarity_search(query, books_vector_store)
         # 'perform_similarity_search' might return Documents or a custom structure.
         # Convert it to JSON or a string
-        return json.dumps(results, default=str)
+        # return json.dumps(results, default=str)
+        results_json = json.dumps(perform_books_similarity_search(query, books_vector_store), default=str)
+        return format_recipes_from_json(results_json)
     return get_books_similarity_search
 
 
@@ -146,9 +170,12 @@ def create_books_retrieval_qa_tool():
         Tool for short Q&A over the 'books' corpus using retrieval QA.
         """
         query = input.strip()
-        chain_result = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
+        # ?
+        # chain_result = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
         # Typically returns a dict with 'answer', 'sources', 'source_documents', etc.
-        return json.dumps(chain_result, default=str)
+        # return json.dumps(chain_result, default=str)
+        results_json = json.dumps(perform_books_retrieval_qa(query, chat_llm, books_vector_store), default=str)
+        return format_recipes_from_json(results_json)
     return get_books_retrieval_qa
 
 ####################################################################
@@ -162,8 +189,11 @@ def create_recipes_similarity_search_tool():
         Returns the top matching chunks as JSON.
         """
         query = input.strip()
-        results = perform_recipes_similarity_search (query, chat_llm, recipes_vector_store)
-        return json.dumps(results, default=str)
+        # ?
+        # results = perform_recipes_similarity_search (query, chat_llm, recipes_vector_store)
+        # return json.dumps(results, default=str)
+        results_json = json.dumps(perform_recipes_similarity_search (query, chat_llm, recipes_vector_store), default=str)
+        return format_recipes_from_json(results_json)
     return get_recipes_similarity_search
 
 
@@ -178,8 +208,11 @@ def create_recipes_self_query_tool():
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
-        results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        # ?
+        # results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
+        # return json.dumps(results, default=str)
+        results_json = json.dumps(perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator()), default=str)
+        return format_recipes_from_json(results_json)
     return get_recipes_self_query
 
 ####################################################################
@@ -193,8 +226,11 @@ def create_recipes_multi_query_tool():
         (E.g., filter by recipe_type, cuisine, special_considerations, etc.)
         """
         query = input.strip()
-        results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        # ?
+        # results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
+        # return json.dumps(results, default=str)
+        results_json = json.dumps(perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator()), default=str)
+        return format_recipes_from_json(results_json)
     return get_recipes_multi_query
 
 
@@ -274,7 +310,9 @@ Instructions:
 6. Top with remaining mascarpone mixture
 7. Dust with cocoa powder and refrigerate for at least 4 hours
 Source: Traditional Italian Cookbook
-Date: 04/06/2025"""
+Date: 04/06/2025
+
+"""
     
     # Create the agent with tools
     try:
