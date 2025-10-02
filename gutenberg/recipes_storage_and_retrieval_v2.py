@@ -333,6 +333,7 @@ def extract_recipe_info(chunk_text: str, llm: ChatOpenAI) -> dict:
       - instructions (str)
       - recipe_type, cuisine, special_considerations
     """
+    # ? Instead of returning a JSON string, return a dict directly. Per GitHub Copilot suggestion.
     system_prompt = (
         "You are a helpful assistant that identifies and extracts recipes from text. "
         "Return your answer in valid JSON. If no recipe is present, return "
@@ -355,7 +356,7 @@ def extract_recipe_info(chunk_text: str, llm: ChatOpenAI) -> dict:
         "Does this text contain a recipe? If yes, extract the JSON data above. "
         "If no recipe is present, return {\"recipe_found\": false}."
     )
-
+    # ? Maybe not JSON per GitHub Copilot suggestion.
     try:
         messages = [
             SystemMessage(content=system_prompt),
@@ -630,25 +631,32 @@ def perform_multi_query_retrieval(query, llm, vector_store, structured_query_tra
 #     ) | llm | StrOutputParser()
 
 
-def build_outputs(results: List[Document], llm) -> List[dict]:
+# ? Try the build_outputs function below instead to try to get the recipe output to be formatted better and not as JSON 
+# def build_outputs(results: List[Document], llm) -> List[dict]:
 
-    chain = RunnableParallel(
-        # nutrition=generate_nutrition_info_chain(llm),
-        # shopping_list=generate_shopping_list_chain(llm),
-        # factoids=generate_factoids_chain(llm),
-        recipe=RunnablePassthrough()
-    )
+#     chain = RunnableParallel(
+#         # nutrition=generate_nutrition_info_chain(llm),
+#         # shopping_list=generate_shopping_list_chain(llm),
+#         # factoids=generate_factoids_chain(llm),
+#         recipe=RunnablePassthrough()
+#     )
 
+#     outputs = []
+#     for i, recipe in enumerate(results, start=1):
+#         output = chain.invoke({"text": recipe.page_content, "metadata": recipe.metadata})
+#         processed_output = {
+#             # "nutrition": output["nutrition"],
+#             # "shopping_list": output["shopping_list"],
+#             # "factoids": output["factoids"],
+#             "recipe": output["recipe"]
+#         }
+#         outputs.append(processed_output)
+#     return outputs
+
+def build_outputs(results: List[Document], llm) -> List[str]:
     outputs = []
-    for i, recipe in enumerate(results, start=1):
-        output = chain.invoke({"text": recipe.page_content, "metadata": recipe.metadata})
-        processed_output = {
-            # "nutrition": output["nutrition"],
-            # "shopping_list": output["shopping_list"],
-            # "factoids": output["factoids"],
-            "recipe": output["recipe"]
-        }
-        outputs.append(processed_output)
+    for recipe in results:
+        outputs.append(recipe.page_content)  # Just the formatted recipe text
     return outputs
 
 ###############################################################################

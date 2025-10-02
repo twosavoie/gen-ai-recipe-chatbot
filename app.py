@@ -124,12 +124,17 @@ memory = MemorySaver()
 def create_books_similarity_search_tool():
     @tool
     def get_books_similarity_search(input: str):
+        # ? Return as JSON or Python objects or Returns a list of formatted recipe strings.?
         """
         Tool to perform a simple similarity search on the 'books' vector store.
-        Returns the top matching chunks as Python objects.
+        Returns a list of formatted recipe strings.
         """
         query = input.strip()
         results = perform_books_similarity_search(query, books_vector_store)
+        # ? Remove json.dumps to return Python objects instead of JSON string?
+        # 'perform_similarity_search' might return Documents or a custom structure.
+        # Convert it to JSON or a string
+        # return json.dumps(results, default=str)
         return results  # <-- No json.dumps here
     return get_books_similarity_search
 
@@ -144,6 +149,9 @@ def create_books_retrieval_qa_tool():
         """
         query = input.strip()
         chain_result = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
+        # ? Remove json.dumps to return Python objects instead of JSON string?
+        # Typically returns a dict with 'answer', 'sources', 'source_documents', etc.
+        # return json.dumps(chain_result, default=str)
         return chain_result  # <-- No json.dumps here
     return get_books_retrieval_qa
 
@@ -153,12 +161,17 @@ def create_books_retrieval_qa_tool():
 def create_recipes_similarity_search_tool():
     @tool
     def get_recipes_similarity_search(input: str):
+        # ? Return as JSON or Python objects or Returns a list of formatted recipe strings.?
         """
         Tool to perform a simple similarity search on the 'recipes' vector store.
-        Returns the top matching chunks as Python objects.
+        Returns a list of formatted recipe strings.
         """
         query = input.strip()
         results = perform_recipes_similarity_search(query, chat_llm, recipes_vector_store)
+        # ? Remove json.dumps to return Python objects instead of JSON string?
+        # return json.dumps(results, default=str)
+        # ? Is the output JSON?
+        # print("DEBUG TOOL OUTPUT:", results)  # Add this line
         return results  # <-- No json.dumps here
     return get_recipes_similarity_search
 
@@ -174,6 +187,8 @@ def create_recipes_self_query_tool():
         """
         query = input.strip()
         results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
+        # ? Remove json.dumps to return Python objects instead of JSON string?
+        # return json.dumps(results, default=str)
         return results  # <-- No json.dumps here
     return get_recipes_self_query
 
@@ -189,6 +204,8 @@ def create_recipes_multi_query_tool():
         """
         query = input.strip()
         results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
+        # ? Remove json.dumps to return Python objects instead of JSON string?
+        # return json.dumps(results, default=str)
         return results  # <-- No json.dumps here
     return get_recipes_multi_query
 
@@ -202,6 +219,7 @@ def index():
 
 # Stream route with database tools
 @app.route("/stream", methods=["GET"])
+# TODO: Re-enable login_required
 # @login_required - Temporarily disabled for testing
 def stream():
     log.info(f"Stream request received with query: {request.args.get('query', '')}")
@@ -227,6 +245,7 @@ def stream():
         return Response(f"data: Error creating tools: {str(e)}\n\n", content_type="text/event-stream")
     
     # System message with instructions to format recipes in a card-friendly way
+    # ? Trying to update the system message to fix JSON output issue. Suggested by GitHub Copilot.
     system_message_content = """You are ChefBoost, a helpful cooking assistant that provides recipe information and cooking advice from a database. 
     
 When providing recipes, format them in this exact structured way:
@@ -269,7 +288,13 @@ Instructions:
 6. Top with remaining mascarpone mixture
 7. Dust with cocoa powder and refrigerate for at least 4 hours
 Source: Traditional Italian Cookbook
-Date: 04/06/2025"""
+Date: 04/06/2025
+
+All responses must follow this format exactly when providing recipes. The quantities of ingredients should always be specified. No recipes should be returned as JSON.
+
+If you receive structured data, like JSON, convert it into the above plain text format before responding.
+
+"""
     
     # Create the agent with tools
     try:
@@ -361,6 +386,8 @@ Date: 04/06/2025"""
             
             # Send the accumulated response
             log.info(f"Sending full response with length {len(current_output)}")
+            # ? Is the output JSON?
+            # print("FINAL OUTPUT:", current_output)  # Debug print
             yield f"data: {json.dumps(current_output)}\n\n"
             
             # Final marker
