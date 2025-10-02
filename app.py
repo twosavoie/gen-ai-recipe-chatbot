@@ -274,7 +274,11 @@ Instructions:
 6. Top with remaining mascarpone mixture
 7. Dust with cocoa powder and refrigerate for at least 4 hours
 Source: Traditional Italian Cookbook
-Date: 04/06/2025"""
+Date: 04/06/2025
+
+If you receive structured data (like JSON,a dictionary, or list), always convert it to the required recipe format before responding. Only print the recipe in recipe format, nothing else.
+"""
+# * Attempt to resolve issue where metadata in JSON format is printed before the recipe.
     
     # Create the agent with tools
     try:
