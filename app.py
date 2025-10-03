@@ -115,6 +115,77 @@ recipes_vector_store = SupabaseVectorStore(
 # Define MemorySaver instance for langgraph agent
 memory = MemorySaver()
 
+# Book formatting function
+def format_books_from_json(results):
+    # If results is a JSON string, parse it
+    if isinstance(results, str):
+        books = json.loads(results)
+    else:
+        books = results
+    formatted = []
+    for book in books:
+        # Adjust keys based on your book metadata structure
+        book_data = book.get("book", {})
+        metadata = book_data.get("metadata", {})
+        title = metadata.get("title", "")
+        authors = metadata.get("authors", [])
+        subjects = metadata.get("subjects", [])
+        date_issued = metadata.get("date_issued", "")
+        gutenberg_id = metadata.get("gutenberg_id", "")
+        summary = book_data.get("text", "")
+
+        formatted.append(
+            f"Title: {title}\n"
+            f"Authors: {', '.join(authors) if isinstance(authors, list) else authors}\n"
+            f"Subjects: {', '.join(subjects) if isinstance(subjects, list) else subjects}\n"
+            f"Date Issued: {date_issued}\n"
+            f"Gutenberg ID: {gutenberg_id}\n"
+            f"Summary:\n{summary}\n"
+        )
+    return "\n\n".join(formatted)
+  
+# Recipe formatting function
+def format_recipes_from_json(results):
+    # If results is a JSON string, parse it
+    if isinstance(results, str):
+        recipes = json.loads(results)
+    else:
+        recipes = results
+    formatted = []
+    for recipe in recipes:
+        text = recipe.get("text", "")
+        metadata = recipe.get("metadata", {})
+        title = metadata.get("recipe_title")
+        recipe_type = metadata.get("recipe_type", "")
+        cuisine = metadata.get("cuisine", "")
+        special_considerations = metadata.get("special_considerations", [])
+        ingredients = metadata.get("ingredients", [])
+        instructions = metadata.get("instructions", "")
+        date_issued = metadata.get("date_issued", "")
+        source = metadata.get("title", "ChefBoost AI")
+
+        # If instructions missing, try to extract from text
+        if not instructions:
+            if "Instructions:" in text:
+                instructions = text.split("Instructions:")[-1].strip()
+            else:
+                instructions = text.strip()
+
+        if not title or not instructions:
+            continue
+
+        formatted.append(
+            f"Title: {title}\n"
+            f"Recipe Type: {recipe_type}\n"
+            f"Cuisine: {cuisine}\n"
+            f"Special Considerations: {', '.join(special_considerations) if isinstance(special_considerations, list) else special_considerations}\n"
+            f"Ingredients:\n" +
+            "\n".join(f"- {ing}" for ing in ingredients) + "\n"
+            f"Instructions:\n{instructions}\n"
+            f"Source: {source}\n"
+            f"Date: {date_issued}\n"
+        )
+    return "\n\n".join(formatted)
 
 # Create the agent tools for the RAG functions
 
@@ -132,7 +203,8 @@ def create_books_similarity_search_tool():
         results = perform_books_similarity_search(query, books_vector_store)
         # 'perform_similarity_search' might return Documents or a custom structure.
         # Convert it to JSON or a string
-        return json.dumps(results, default=str)
+        # return json.dumps(results, default=str)
+        return format_books_from_json(results)
     return get_books_similarity_search
 
 
@@ -146,9 +218,10 @@ def create_books_retrieval_qa_tool():
         Tool for short Q&A over the 'books' corpus using retrieval QA.
         """
         query = input.strip()
-        chain_result = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
+        results = perform_books_retrieval_qa(query, chat_llm, books_vector_store)
         # Typically returns a dict with 'answer', 'sources', 'source_documents', etc.
-        return json.dumps(chain_result, default=str)
+        # return json.dumps(chain_result, default=str)
+        return format_books_from_json(results)
     return get_books_retrieval_qa
 
 ####################################################################
@@ -163,7 +236,8 @@ def create_recipes_similarity_search_tool():
         """
         query = input.strip()
         results = perform_recipes_similarity_search (query, chat_llm, recipes_vector_store)
-        return json.dumps(results, default=str)
+        # return json.dumps(results, default=str)
+        return format_recipes_from_json(results)
     return get_recipes_similarity_search
 
 
@@ -179,7 +253,8 @@ def create_recipes_self_query_tool():
         """
         query = input.strip()
         results = perform_recipes_self_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        # return json.dumps(results, default=str)
+        return format_recipes_from_json(results)
     return get_recipes_self_query
 
 ####################################################################
@@ -194,7 +269,8 @@ def create_recipes_multi_query_tool():
         """
         query = input.strip()
         results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
-        return json.dumps(results, default=str)
+        # return json.dumps(results, default=str)
+        return format_recipes_from_json(results)
     return get_recipes_multi_query
 
 
