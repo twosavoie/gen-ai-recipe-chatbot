@@ -256,7 +256,6 @@ Important:
 - ALWAYS format ingredients as a bulleted list (use - for bullets), not as a Python list or array.
 - ALWAYS include both the quantity and unit for each ingredient in the bulleted list.
 - ONLY show the recipe in the exact card format above, with no extra information before or after.
-- If the data you receive is in JSON or contains metadata, ignore it and only use the relevant recipe fields to create the formatted card.
 
 Example format:
 Title: Italian Tiramisu
