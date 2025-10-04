@@ -256,6 +256,10 @@ Important:
 - ALWAYS format ingredients as a bulleted list (use - for bullets), not as a Python list or array.
 - ALWAYS include both the quantity and unit for each ingredient in the bulleted list.
 - ONLY show the recipe in the exact card format above, with no extra information before or after.
+- NEVER print metadata, raw JSON, or any internal data structures in your response.
+- If you receive unstructured data, always convert it to the required recipe format before responding.
+- If you receive structured data (like JSON,a dictionary, or list), always convert it to the required recipe format before responding.
+- Only print the recipe in recipe format, nothing else.
 
 Example format:
 Title: Italian Tiramisu
