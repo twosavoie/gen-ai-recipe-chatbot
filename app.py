@@ -34,6 +34,9 @@ from gutenberg.books_storage_and_retrieval import (
     perform_similarity_search as perform_books_similarity_search,
     perform_retrieval_qa as perform_books_retrieval_qa,
     perform_rag_step_back_prompting as perform_books_rag_step_back_prompting,
+    perform_rag_decomposition as perform_books_rag_decomposition,
+    perform_rag_decomposition_answer_recursively as perform_books_rag_decomposition_answer_recursively,
+    perform_rag_decomposition_answer_individually as perform_books_rag_decomposition_answer_individually
 )
 
 from gutenberg.recipes_storage_and_retrieval_v2 import (
@@ -187,6 +190,54 @@ def create_books_rag_step_back_prompting_tool():
        results = perform_books_rag_step_back_prompting(query, chat_llm, books_vector_store)
        return json.dumps(results, default=str)
    return get_books_rag_step_back_prompting
+ 
+####################################################################
+# RAG Decomposition (Books)
+####################################################################
+def create_books_rag_decomposition_tool():
+   @tool
+   def get_books_rag_decomposition(input: str) -> str:
+       """
+       Tool for multi-step RAG Decomposition (standard) on the 'books' corpus.
+       """
+       query = input.strip()
+       results = perform_books_rag_decomposition(query, chat_llm, books_vector_store)
+       # Usually returns a dict with sub-queries, answers, sources
+       return json.dumps(results, default=str)
+   return get_books_rag_decomposition
+
+
+####################################################################
+# RAG Decomposition Answer Recursively (Books)
+####################################################################
+def create_books_rag_decomposition_recursive_tool():
+   @tool
+   def get_books_rag_decomposition_recursive(input: str) -> str:
+       """
+       Tool for RAG Decomposition with an iterative/recursive approach.
+       """
+       query = input.strip()
+       results = perform_books_rag_decomposition_answer_recursively(query, chat_llm, books_vector_store)
+       return json.dumps(results, default=str)
+   return get_books_rag_decomposition_recursive
+
+
+####################################################################
+# RAG Decomposition Answer Individually (Books)
+####################################################################
+def create_books_rag_decomposition_individual_tool():
+   @tool
+   def get_books_rag_decomposition_individual(input: str) -> str:
+       """
+       Tool for RAG Decomposition that answers sub-questions individually,
+       then synthesizes a final answer.
+       """
+       query = input.strip()
+       results = perform_books_rag_decomposition_answer_individually(query, chat_llm, books_vector_store)
+       return json.dumps(results, default=str)
+   return get_books_rag_decomposition_individual
+
+
 
 
 ####################################################################
@@ -306,6 +357,9 @@ def stream():
         books_retrieval_qa_tool = create_books_retrieval_qa_tool()
         books_similarity_search_tool = create_books_similarity_search_tool()
         books_rag_step_back_prompting_tool = create_books_rag_step_back_prompting_tool()
+        books_rag_decomposition_tool = create_books_rag_decomposition_tool()
+        books_rag_decomposition_recursive_tool = create_books_rag_decomposition_recursive_tool()
+        books_rag_decomposition_individual_tool = create_books_rag_decomposition_individual_tool()
 
         log.info("All tools created successfully")
     except Exception as e:
@@ -370,6 +424,9 @@ Date: 04/06/2025"""
                 books_retrieval_qa_tool,
                 books_similarity_search_tool,
                 books_rag_step_back_prompting_tool,
+                books_rag_decomposition_tool,
+                books_rag_decomposition_recursive_tool,
+                books_rag_decomposition_individual_tool
             ],
             checkpointer=memory,
             prompt=system_message_content,
