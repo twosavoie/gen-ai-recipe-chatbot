@@ -24,6 +24,8 @@ from langchain_core.output_parsers import StrOutputParser, BaseOutputParser
 from typing import List
 from langchain_core.prompts import PromptTemplate
 from langchain.retrievers.multi_query import MultiQueryRetriever
+from langchain.chains import HypotheticalDocumentEmbedder
+from langchain.prompts import PromptTemplate
 
 # Supabase
 from supabase import create_client, Client
@@ -472,9 +474,16 @@ def download_and_store_books(matching_books, cache, llm, vector_store, oversampl
 
 def perform_similarity_search(query, llm, vector_store):
     """
-    Perform similarity search using LangChain.
+    Perform HyDE retrieval (or standard) with a single query.
     """
     recipes = vector_store.similarity_search(query)
+    
+    chain = RunnableParallel(
+        nutrition=generate_nutrition_info_chain(llm),
+        shopping_list=generate_shopping_list_chain(llm),
+        factoids=generate_factoids_chain(llm),
+        recipe=RunnablePassthrough()
+    )
 
     return build_outputs(recipes, llm)
 
@@ -668,11 +677,12 @@ def main():
     parser.add_argument("-ss", "--use_similarity_search", action="store_true", help="Use similarity search.")
     parser.add_argument("-sq", "--use_self_query_retrieval", action="store_true", help="Use self-query retrieval.")
     parser.add_argument("-mq", "--use_multi_query", action="store_true", help="Use multi-query retrieval.")
+    parser.add_argument("-hy", "--use_hyde",  action="store_true", help="Use hyde.")
 
     args = parser.parse_args()
 
     # Set default behavior: use similarity search if neither is specified
-    if not args.use_similarity_search and not args.use_self_query_retrieval and not args.use_multi_query:
+    if not args.use_similarity_search and not args.use_self_query_retrieval and not args.use_multi_query and not args.use_hyde:
         args.use_similarity_search = True
     
     top_n = args.top_n
@@ -694,6 +704,14 @@ def main():
             schema="public"
         )
     )
+    
+    # We'll keep the same LLM for classification calls
+    hyde_llm = ChatOpenAI(
+        model="gpt-4o",
+        temperature=1,
+        openai_api_key=OPENAI_API_KEY
+    )
+
 
     chat_llm = ChatOpenAI(
         model="gpt-4o",
@@ -709,7 +727,28 @@ def main():
     )
 
 
-    embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+    # embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+    # Decide on embeddings
+    if args.use_hyde:
+        base_embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+        hyde_prompt_template = """\
+        You are a culinary assistant who specializes in recipes.
+        Given a user query related to cooking, produce a hypothetical paragraph that
+        might answer their question or provide relevant cooking details.
+
+        Query: {question}
+        Hypothetical Answer (focus on recipes, ingredients, cooking techniques, etc.):\
+        """
+        hyde_prompt = PromptTemplate(input_variables=["question"], template=hyde_prompt_template)
+
+        embeddings = HypotheticalDocumentEmbedder.from_llm(
+            llm=hyde_llm,
+            base_embeddings=base_embeddings,
+            custom_prompt=hyde_prompt
+        )
+    else:
+        embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
+
 
     recipes_vector_store = SupabaseVectorStore(
         client=supabase_client,

@@ -24,12 +24,16 @@ from langchain.agents import tool
 from langchain_community.query_constructors.supabase import SupabaseVectorTranslator
 from langgraph.prebuilt import create_react_agent
 from langgraph.checkpoint.memory import MemorySaver
+from langchain.prompts import PromptTemplate
+from langchain.chains import HypotheticalDocumentEmbedder
+
 
 
 # RAG imports
 from gutenberg.books_storage_and_retrieval import (
     perform_similarity_search as perform_books_similarity_search,
     perform_retrieval_qa as perform_books_retrieval_qa,
+    perform_rag_step_back_prompting as perform_books_rag_step_back_prompting,
 )
 
 from gutenberg.recipes_storage_and_retrieval_v2 import (
@@ -97,7 +101,22 @@ supabase_client = create_client(supabase_https_url, supabase_key, options=Client
     schema="public",
   ))
 
-embeddings = OpenAIEmbeddings(openai_api_key=api_key)
+# * Replaces the previous embeddings definition to use HyDE *
+# embeddings = OpenAIEmbeddings(openai_api_key=api_key)
+# ====================== HYDE CHANGES: Define base embeddings & LLM ====================== #
+base_embeddings = OpenAIEmbeddings(openai_api_key=api_key)
+
+hyde_prompt_template = """Generate an recipe that matches the user's request: {REQUEST}
+Recipe:"""
+hyde_prompt = PromptTemplate(input_variables=["REQUEST"], template=hyde_prompt_template)
+
+# Use HyDE embedder with the "web_search" prompt (or replace with your custom prompt)
+embeddings = HypotheticalDocumentEmbedder.from_llm(
+   llm=chat_llm,
+   base_embeddings=base_embeddings,
+   custom_prompt=hyde_prompt
+)
+
 
 books_vector_store = SupabaseVectorStore(
     client=supabase_client,
@@ -150,6 +169,23 @@ def create_books_retrieval_qa_tool():
         # Typically returns a dict with 'answer', 'sources', 'source_documents', etc.
         return json.dumps(chain_result, default=str)
     return get_books_retrieval_qa
+  
+####################################################################
+# RAG Step-Back Prompting (Books)
+####################################################################
+
+def create_books_rag_step_back_prompting_tool():
+   @tool
+   def get_books_rag_step_back_prompting(input: str) -> str:
+       """
+       Tool for RAG Step-Back Prompting, generating a generic paraphrased question
+       and retrieving both original & stepped-back context.
+       """
+       query = input.strip()
+       results = perform_books_rag_step_back_prompting(query, chat_llm, books_vector_store)
+       return json.dumps(results, default=str)
+   return get_books_rag_step_back_prompting
+
 
 ####################################################################
 # Similarity Search (Recipes)
@@ -226,6 +262,8 @@ def stream():
         recipes_multi_query_tool = create_recipes_multi_query_tool()
         books_retrieval_qa_tool = create_books_retrieval_qa_tool()
         books_similarity_search_tool = create_books_similarity_search_tool()
+        books_rag_step_back_prompting_tool = create_books_rag_step_back_prompting_tool()
+
         log.info("All tools created successfully")
     except Exception as e:
         log.error(f"Error creating tools: {str(e)}")
@@ -286,6 +324,7 @@ Date: 04/06/2025"""
                 recipes_multi_query_tool,
                 books_retrieval_qa_tool,
                 books_similarity_search_tool,
+                books_rag_step_back_prompting_tool,
             ],
             checkpointer=memory,
             prompt=system_message_content,

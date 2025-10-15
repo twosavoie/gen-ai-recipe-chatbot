@@ -12,6 +12,10 @@ from langchain.schema import Document
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import SupabaseVectorStore
 from langchain.chains import RetrievalQAWithSourcesChain
+# Additional imports for the two new variants
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate, FewShotChatMessagePromptTemplate
+
 
 # Supabase
 from supabase import create_client, Client
@@ -174,6 +178,130 @@ def perform_similarity_search(query, vector_store):
         "results": results_list
     }
 
+# RAG Step-Back Prompting
+###############################################################################
+
+def perform_rag_step_back_prompting(query, llm, vector_store):
+   """
+   Step-Back Prompting
+
+   1) Generate a more generic/paraphrased "step-back" question.
+   2) Retrieve context for the original question and the step-back question.
+   3) Combine both contexts to produce a final comprehensive answer.
+   4) Return an output data structure consistent with other RAG functions.
+   """
+
+   print("[RAG Step-Back Prompting]")
+
+   # --------------------------------------------------------------------------
+   # 1) Define few-shot examples and set up the step-back prompt
+   # --------------------------------------------------------------------------
+
+   examples = [
+       {
+           "input": "How do I bake a chocolate cake from scratch?",
+           "output": "What is the general process of baking a cake from scratch?",
+       },
+       {
+           "input": "What are the health benefits of using olive oil instead of butter in cooking?",
+           "output": "What is the general difference between cooking with olive oil and cooking with butter?",
+       },
+   ]
+
+   # Create an example-based prompt to demonstrate how to transform questions
+   example_prompt = ChatPromptTemplate.from_messages(
+       [
+           ("human", "{input}"),
+           ("ai", "{output}"),
+       ]
+   )
+   few_shot_prompt = FewShotChatMessagePromptTemplate(
+       example_prompt=example_prompt,
+       examples=examples,
+   )
+
+   # Wrap these few-shot examples in a final system+user prompt
+   step_back_system_message = (
+       "You are an expert at cooking knowledge. Your task is to step back "
+       "and paraphrase a question to a more generic step-back question, "
+       "which is easier to answer. Here are a few examples:"
+   )
+   step_back_prompt = ChatPromptTemplate.from_messages(
+       [
+           ("system", step_back_system_message),
+           few_shot_prompt,  # few-shot examples
+           ("user", "{question}"),
+       ]
+   )
+
+   # Construct a small "chain" that calls the LLM and parses out the string
+   generate_queries_step_back = step_back_prompt | llm | StrOutputParser()
+
+   # --------------------------------------------------------------------------
+   # 2) Retrieve context using the original question
+   # --------------------------------------------------------------------------
+   retriever = vector_store.as_retriever(search_kwargs={"k": 3})
+   normal_docs = retriever.invoke(query)
+
+   # --------------------------------------------------------------------------
+   # 3) Generate the step-back question & retrieve context for it
+   # --------------------------------------------------------------------------
+   step_back_question = generate_queries_step_back.invoke({"question": query})
+   step_back_docs = retriever.invoke(step_back_question)
+
+   # --------------------------------------------------------------------------
+   # 4) Build a final synthesis prompt that references both contexts
+   # --------------------------------------------------------------------------
+   response_prompt_template = """You are an expert of cooking knowledge.
+   I am going to ask you a question. Your response should be comprehensive and
+   should not contradict the following context if it is relevant. If it is not
+   relevant, ignore it.
+
+   # Normal Context:
+   {normal_context}
+
+   # Step-Back Context:
+   {step_back_context}
+
+   # Original Question: {question}
+   # Answer:
+   """
+   response_prompt = ChatPromptTemplate.from_template(response_prompt_template)
+
+   # Flatten the retrieved docs into strings
+   normal_context_str = "\n\n".join([doc.page_content for doc in normal_docs])
+   step_back_context_str = "\n\n".join([doc.page_content for doc in step_back_docs])
+
+   # Prepare the final LLM input
+   final_input = {
+       "normal_context": normal_context_str,
+       "step_back_context": step_back_context_str,
+       "question": query,
+   }
+
+   # Synthesize the final answer
+   final_answer = (response_prompt | llm | StrOutputParser()).invoke(final_input)
+
+   # --------------------------------------------------------------------------
+   # 5) Return a structure consistent with other RAG methods
+   # --------------------------------------------------------------------------
+   # Optionally, combine docs or keep them separate
+   combined_docs = normal_docs + step_back_docs
+
+   return {
+       "method": "rag_step_back_prompting",
+       "query": query,
+       "results": [
+           {
+               # You can store the step-back question here, or the original question
+               "sub_query": step_back_question,
+               "answer": final_answer,
+               "sources": None,  # or extract doc metadata
+               "source_documents": combined_docs
+           }
+       ]
+   }
+
 
 ###############################################################################
 # MAIN
@@ -191,12 +319,13 @@ def main():
     parser.add_argument("-q", "--query", type=str, default="How to make a sponge cake with fruit flavor?", help="Query for retrieval.")
     parser.add_argument("-ss", "--perform_similarity_search", action="store_true", help="Perform similarity search.")
     parser.add_argument("-rq", "--perform_retrieval_qa", action="store_true", help="Perform retrieval QA.")
+    parser.add_argument("-rdsb", "--perform_rag_step_back_prompting", action="store_true", help="Perform RAG with step-back prompting.")
     
     # Parse the arguments
     args = parser.parse_args()
     
     # Set default behavior: use similarity search if neither is specified
-    if not args.perform_similarity_search and not args.perform_retrieval_qa:
+    if not args.perform_similarity_search and not args.perform_retrieval_qa and not args.perform_rag_step_back_prompting:
         args.perform_similarity_search = True
     
     top_n = args.top_n
@@ -266,6 +395,8 @@ def main():
         results = perform_similarity_search(query, vector_store)
     elif args.perform_retrieval_qa:
         results = perform_retrieval_qa(query, chat_llm, vector_store)
+    elif args.perform_rag_step_back_prompting:
+       results = perform_rag_step_back_prompting(query, chat_llm, vector_store)
     else:
         print("No operation selected. Use the CLI flags to choose an operation.")
         return
