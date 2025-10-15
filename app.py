@@ -40,6 +40,8 @@ from gutenberg.recipes_storage_and_retrieval_v2 import (
     perform_similarity_search as perform_recipes_similarity_search,
     perform_self_query_retrieval as perform_recipes_self_query_retrieval,
     perform_multi_query_retrieval as perform_recipes_multi_query_retrieval,
+    perform_rag_fusion_retrieval as perform_recipes_rag_fusion_retrieval,
+    perform_self_query_rag_fusion_retrieval as perform_recipes_self_query_rag_fusion_retrieval,
 )
 
 # Load environment variables from a .env file
@@ -232,6 +234,45 @@ def create_recipes_multi_query_tool():
         results = perform_recipes_multi_query_retrieval(query, chat_llm, recipes_vector_store, SupabaseVectorTranslator())
         return json.dumps(results, default=str)
     return get_recipes_multi_query
+  
+####################################################################
+# RAG Fusion Retrieval (Recipes)
+####################################################################
+def create_recipes_rag_fusion_tool():
+   @tool
+   def get_recipes_rag_fusion(input: str) -> str:
+       """
+       Tool for multi-query + reciprocal rank fusion retrieval over the 'recipes' corpus.
+       Useful for broad coverage of ambiguous or multi-faceted recipe requests.
+       """
+       query = input.strip()
+       # Adjust 'num_queries' as needed
+       results = perform_recipes_rag_fusion_retrieval(query, chat_llm, recipes_vector_store, num_queries=4)
+       return json.dumps(results, default=str)
+   return get_recipes_rag_fusion
+
+####################################################################
+# Self-Query + RAG Fusion Combined (Recipes)
+####################################################################
+def create_recipes_self_query_rag_fusion_tool():
+   @tool
+   def get_recipes_self_query_rag_fusion(input: str) -> str:
+       """
+       Tool for combining multi-angle (RAG Fusion) retrieval with
+       metadata-based self-query filtering on the 'recipes' corpus.
+       """
+       query = input.strip()
+       results = perform_recipes_self_query_rag_fusion_retrieval(
+           query,
+           multi_query_llm=chat_llm,   # or a different LLM if desired
+           self_query_llm=chat_llm,
+           vector_store=recipes_vector_store,
+           structured_query_translator=SupabaseVectorTranslator(),
+           num_queries=4
+       )
+       return json.dumps(results, default=str)
+   return get_recipes_self_query_rag_fusion
+
 
 
 # Routes
@@ -260,6 +301,8 @@ def stream():
         recipes_similarity_search_tool = create_recipes_similarity_search_tool()
         recipes_self_query_tool = create_recipes_self_query_tool()
         recipes_multi_query_tool = create_recipes_multi_query_tool()
+        recipes_rag_fusion_tool = create_recipes_rag_fusion_tool()
+        recipes_self_query_rag_fusion_tool = create_recipes_self_query_rag_fusion_tool()
         books_retrieval_qa_tool = create_books_retrieval_qa_tool()
         books_similarity_search_tool = create_books_similarity_search_tool()
         books_rag_step_back_prompting_tool = create_books_rag_step_back_prompting_tool()
@@ -322,6 +365,8 @@ Date: 04/06/2025"""
                 recipes_similarity_search_tool,
                 recipes_self_query_tool,
                 recipes_multi_query_tool,
+                recipes_rag_fusion_tool,
+                recipes_self_query_rag_fusion_tool,
                 books_retrieval_qa_tool,
                 books_similarity_search_tool,
                 books_rag_step_back_prompting_tool,
