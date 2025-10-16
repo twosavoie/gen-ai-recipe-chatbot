@@ -598,57 +598,69 @@ def perform_multi_query_retrieval(query, llm, vector_store, structured_query_tra
 # LLM CHAINS
 ###############################################################################
 
-def generate_nutrition_info_chain(llm):
-    """
-    Calculate estimated calories and macronutrients.
-    """
-    return ChatPromptTemplate.from_template (
-        """You are a nutrition assistant. Given a list of ingredients, estimate the total
-        calories, protein, carbs, and fat. Return only a single valid JSON object in this format.
+# def generate_nutrition_info_chain(llm):
+#     """
+#     Calculate estimated calories and macronutrients.
+#     """
+#     return ChatPromptTemplate.from_template (
+#         """You are a nutrition assistant. Given a list of ingredients, estimate the total
+#         calories, protein, carbs, and fat. Return only a single valid JSON object in this format.
         
-        {text}"""
-    ) | llm | StrOutputParser()
+#         {text}"""
+#     ) | llm | StrOutputParser()
 
-def generate_shopping_list_chain(llm):
-    """
-    Generate a shopping list from the given ingredients.
-    """
-    return ChatPromptTemplate.from_template (
-        """You are a shopping assistant. Create a shopping list of items for this recipe.
-           Return only a single valid JSON object in the following format.\n
-           {text}"""
-    ) | llm | StrOutputParser()
+# def generate_shopping_list_chain(llm):
+#     """
+#     Generate a shopping list from the given ingredients.
+#     """
+#     return ChatPromptTemplate.from_template (
+#         """You are a shopping assistant. Create a shopping list of items for this recipe.
+#            Return only a single valid JSON object in the following format.\n
+#            {text}"""
+#     ) | llm | StrOutputParser()
 
-def generate_factoids_chain(llm):
-    """
-    Generate interesting factoids about the recipe's ingredients and methods.
-    """
-    return ChatPromptTemplate.from_template (
-        """You are a culinary historian. Provide interesting factoids about its ingredients 
-        and methods. Return only a single valid JSON object in the following format.\n
-        {text}"""
-    ) | llm | StrOutputParser()
+# def generate_factoids_chain(llm):
+#     """
+#     Generate interesting factoids about the recipe's ingredients and methods.
+#     """
+#     return ChatPromptTemplate.from_template (
+#         """You are a culinary historian. Provide interesting factoids about its ingredients 
+#         and methods. Return only a single valid JSON object in the following format.\n
+#         {text}"""
+#     ) | llm | StrOutputParser()
 
 
-def build_outputs(results: List[Document], llm) -> List[dict]:
+# def build_outputs(results: List[Document], llm) -> List[dict]:
 
-    chain = RunnableParallel(
-        nutrition=generate_nutrition_info_chain(llm),
-        shopping_list=generate_shopping_list_chain(llm),
-        factoids=generate_factoids_chain(llm),
-        recipe=RunnablePassthrough()
-    )
+#     chain = RunnableParallel(
+#         nutrition=generate_nutrition_info_chain(llm),
+#         shopping_list=generate_shopping_list_chain(llm),
+#         factoids=generate_factoids_chain(llm),
+#         recipe=RunnablePassthrough()
+#     )
 
+#     outputs = []
+#     for i, recipe in enumerate(results, start=1):
+#         output = chain.invoke({"text": recipe.page_content, "metadata": recipe.metadata})
+#         processed_output = {
+#             "nutrition": output["nutrition"],
+#             "shopping_list": output["shopping_list"],
+#             "factoids": output["factoids"],
+#             "recipe": output["recipe"]
+#         }
+#         outputs.append(processed_output)
+#     return outputs
+  
+def build_outputs(results, llm):
     outputs = []
-    for i, recipe in enumerate(results, start=1):
-        output = chain.invoke({"text": recipe.page_content, "metadata": recipe.metadata})
+
+    for i, res in enumerate(results, start=1):
         processed_output = {
-            "nutrition": output["nutrition"],
-            "shopping_list": output["shopping_list"],
-            "factoids": output["factoids"],
-            "recipe": output["recipe"]
+            "recipe": res.page_content,
+            "metadata": res.metadata
         }
         outputs.append(processed_output)
+
     return outputs
 
 ###############################################################################
@@ -763,9 +775,9 @@ def main():
         for i, res in enumerate(results, start=1):
             print(f"\n[Result {i}] Recipe: {res['recipe']['text']}")
             print(f"[Metadata] {res['recipe']['metadata']}")
-            print(f"[Nutrition] {res['nutrition']}")
-            print(f"[Shopping List] {res['shopping_list']}")
-            print(f"[Factoids] {res['factoids']}")
+            # print(f"[Nutrition] {res['nutrition']}")
+            # print(f"[Shopping List] {res['shopping_list']}")
+            # print(f"[Factoids] {res['factoids']}")
             print("-" * 70)
 
 
