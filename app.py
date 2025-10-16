@@ -367,6 +367,7 @@ def stream():
         return Response(f"data: Error creating tools: {str(e)}\n\n", content_type="text/event-stream")
     
     # System message with instructions to format recipes in a card-friendly way
+    # * Since adding recipe card, formatting is off
     system_message_content = """You are ChefBoost, a helpful cooking assistant that provides recipe information and cooking advice from a database. 
     
 When providing recipes, format them in this exact structured way:
