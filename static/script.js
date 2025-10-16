@@ -4,7 +4,34 @@
 window.currentViewMode = 'text'; // or 'card'
 window.parsedRecipes = []; // Store parsed recipe data
 
-// Initialize view controls for toggle checkbox and minimize button after DOM loads
+// Function to initialize standalone view buttons with additional safety checks
+function initViewButtons() {
+  console.log('Initializing standalone view buttons (delayed)');
+
+  const standaloneTextBtn = document.getElementById('standalone-text-btn');
+  const standaloneCardBtn = document.getElementById('standalone-card-btn');
+
+  if (standaloneTextBtn && standaloneCardBtn) {
+    console.log('Found standalone view toggle buttons in delayed init');
+
+    standaloneTextBtn.onclick = function () {
+      console.log('Text view button clicked (direct onclick)');
+      switchView('text');
+      return false;
+    };
+
+    standaloneCardBtn.onclick = function () {
+      console.log('Card view button clicked (direct onclick)');
+      switchView('card');
+      return false;
+    };
+  } else {
+    console.warn('Standalone view buttons still not found after delay');
+    console.log('No fallback needed - direct onclick handlers should work');
+  }
+}
+
+// Initialize view controls after DOM loads
 document.addEventListener('DOMContentLoaded', function () {
   console.log('DOM loaded, initializing view controls');
 
@@ -14,12 +41,14 @@ document.addEventListener('DOMContentLoaded', function () {
     viewToggleCheckbox.checked = currentViewMode === 'card';
   }
 
-  // Initialize view toggle buttons in the index.html template
+  // Initialize view toggle buttons
+  const textViewBtn = document.getElementById('text-view-btn');
+  const cardViewBtn = document.getElementById('card-view-btn');
   const minimizeBtn = document.getElementById('minimize-btn');
   const closeBtn = document.getElementById('close-btn');
   const chatContainer = document.querySelector('.chat-container');
 
-  // Set up window control buttons to minimize the chat window
+  // Set up window control buttons
   if (minimizeBtn) {
     minimizeBtn.addEventListener('click', function () {
       // Toggle minimized state
@@ -27,24 +56,29 @@ document.addEventListener('DOMContentLoaded', function () {
         if (chatContainer.classList.contains('minimized')) {
           // Restore window
           chatContainer.classList.remove('minimized');
-          minimizeBtn.querySelector('img').src = minimizeBtn.querySelector('img').src.replace('open-icon.png', 'minimize-icon.png');
+          minimizeBtn.querySelector('img').src = minimizeBtn.querySelector('img').src.replace('open-icon.png', 'open-icon.png');
           minimizeBtn.querySelector('.visually-hidden').textContent = 'minimize';
         } else {
           // Minimize window
           chatContainer.classList.add('minimized');
-          minimizeBtn.querySelector('img').src = minimizeBtn.querySelector('img').src.replace('minimize-icon.png', 'open-icon.png');
+          minimizeBtn.querySelector('img').src = minimizeBtn.querySelector('img').src.replace('open-icon.png', 'open-icon.png');
           minimizeBtn.querySelector('.visually-hidden').textContent = 'restore';
         }
       }
     });
   }
 
-  // Set up window control buttons to close the chat window
   if (closeBtn) {
     closeBtn.addEventListener('click', function () {
       // Hide the chat container and view toggle
       if (chatContainer) {
         chatContainer.classList.add('hidden');
+
+        // Also hide the standalone view toggle
+        const viewToggle = document.getElementById('standalone-view-toggle');
+        if (viewToggle) {
+          viewToggle.classList.add('hidden');
+        }
 
         // Show the chat agent button in the header
         const chatAgentBtn = document.getElementById('chat-agent-btn');
@@ -116,7 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Set up chat agent button in header. Listen for clicks to show chat window and hide button in header
+  // Set up chat agent button in header
   const chatAgentBtn = document.getElementById('chat-agent-btn');
   if (chatAgentBtn) {
     chatAgentBtn.addEventListener('click', function () {
@@ -125,15 +159,116 @@ document.addEventListener('DOMContentLoaded', function () {
         chatContainer.classList.remove('hidden');
         chatContainer.classList.remove('minimized');
 
+        // Also show the standalone view toggle
+        const viewToggle = document.getElementById('standalone-view-toggle');
+        if (viewToggle) {
+          viewToggle.classList.remove('hidden');
+        }
+
         // Hide the chat agent button
         chatAgentBtn.classList.add('hidden');
       }
     });
   }
 
+  // Focus on standalone buttons only - no longer using the text-view-btn and card-view-btn
+  const standaloneTextBtn = document.getElementById('standalone-text-btn');
+  const standaloneCardBtn = document.getElementById('standalone-card-btn');
+
+  if (standaloneTextBtn && standaloneCardBtn) {
+    console.log('Found standalone view toggle buttons, adding event listeners');
+
+    // Make sure to remove any existing event listeners
+    standaloneTextBtn.replaceWith(standaloneTextBtn.cloneNode(true));
+    standaloneCardBtn.replaceWith(standaloneCardBtn.cloneNode(true));
+
+    // Re-select fresh elements
+    const freshTextBtn = document.getElementById('standalone-text-btn');
+    const freshCardBtn = document.getElementById('standalone-card-btn');
+
+    // Add click event listeners to the fresh buttons
+    if (freshTextBtn) {
+      freshTextBtn.addEventListener('click', function (e) {
+        // Stop the event from bubbling up to prevent drag
+        e.preventDefault();
+        e.stopPropagation();
+
+        console.log('Text view button clicked (standalone)');
+        switchView('text');
+
+        // Add tooltip to show what button does
+        const tooltip = document.createElement('div');
+        tooltip.className = 'tooltip';
+        tooltip.textContent = 'Text View';
+        tooltip.style.position = 'absolute';
+        tooltip.style.top = '100%';
+        tooltip.style.left = '50%';
+        tooltip.style.transform = 'translateX(-50%)';
+        tooltip.style.background = '#333';
+        tooltip.style.color = '#fff';
+        tooltip.style.padding = '3px 6px';
+        tooltip.style.borderRadius = '3px';
+        tooltip.style.fontSize = '12px';
+        tooltip.style.zIndex = '1000';
+        freshTextBtn.appendChild(tooltip);
+
+        setTimeout(() => tooltip.remove(), 1500);
+      });
+    }
+
+    if (freshCardBtn) {
+      freshCardBtn.addEventListener('click', function (e) {
+        // Stop the event from bubbling up to prevent drag
+        e.preventDefault();
+        e.stopPropagation();
+
+        console.log('Card view button clicked (standalone)');
+        switchView('card');
+
+        // Add tooltip to show what button does
+        const tooltip = document.createElement('div');
+        tooltip.className = 'tooltip';
+        tooltip.textContent = 'Recipe Cards';
+        tooltip.style.position = 'absolute';
+        tooltip.style.top = '100%';
+        tooltip.style.left = '50%';
+        tooltip.style.transform = 'translateX(-50%)';
+        tooltip.style.background = '#333';
+        tooltip.style.color = '#fff';
+        tooltip.style.padding = '3px 6px';
+        tooltip.style.borderRadius = '3px';
+        tooltip.style.fontSize = '12px';
+        tooltip.style.zIndex = '1000';
+        freshCardBtn.appendChild(tooltip);
+
+        setTimeout(() => tooltip.remove(), 1500);
+      });
+    }
+
+    // Add direct click handlers for maximum compatibility
+    // Make global functions to ensure they're accessible
+    window.handleTextViewClick = function (e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      switchView('text');
+      return false;
+    };
+
+    window.handleCardViewClick = function (e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      switchView('card');
+      return false;
+    };
+  } else {
+    console.error('Standalone view buttons not found - will use direct onclick');
+  }
+
   // Override the default sendQuery function with our enhanced version
-  // Function also exists in the index.html template
-  // Function handles streaming responses, spinner display, and recipe detection
   console.log('Overriding sendQuery function');
   const originalSendQuery = window.sendQuery;
 
@@ -250,10 +385,6 @@ document.addEventListener('DOMContentLoaded', function () {
               text: recipeText,
               metadata: extractRecipeMetadata(recipeText)
             };
-
-            // * Log out the recipe's data
-            console.log("Recipe data:", recipeData);
-            console.table(recipeData);
 
             // Store the recipe
             const recipeIndex = parsedRecipes.length;
@@ -1105,6 +1236,16 @@ function switchView(mode) {
     viewToggleCheckbox.checked = mode === 'card';
   }
 
+  // Update active button on standalone controls (kept for backward compatibility)
+  const standaloneTextBtn = document.getElementById('standalone-text-btn');
+  const standaloneCardBtn = document.getElementById('standalone-card-btn');
+
+  if (standaloneTextBtn && standaloneCardBtn) {
+    console.log('Found standalone view toggle buttons, updating active state');
+    standaloneTextBtn.classList.toggle('active', mode === 'text');
+    standaloneCardBtn.classList.toggle('active', mode === 'card');
+  }
+
   // Add view mode class to body
   document.body.classList.remove('card-view-mode', 'text-view-mode');
   document.body.classList.add(mode === 'card' ? 'card-view-mode' : 'text-view-mode');
@@ -1505,6 +1646,18 @@ function createRecipeCard(recipeData) {
   // Clone the template content
   const card = document.importNode(template.content, true);
 
+  // Set card width calculation for responsive sizing
+  const cardElement = card.querySelector('.recipe-card');
+  if (cardElement) {
+    // Make sure the card is responsive but limited to 70% of parent width
+    cardElement.style.width = "95%";
+    cardElement.style.maxWidth = "70%";
+    // Ensure text content doesn't overflow
+    cardElement.style.wordWrap = "break-word";
+    cardElement.style.overflowWrap = "break-word";
+    cardElement.style.boxSizing = "border-box";
+  }
+
   // Add margins to all text content elements to prevent text overflow
   const textElements = card.querySelectorAll('p, li, h3, h4');
   textElements.forEach(el => {
@@ -1516,9 +1669,21 @@ function createRecipeCard(recipeData) {
     el.style.maxWidth = "100%";
   });
 
-  // Update the recipe card template
   try {
-    let recipe = recipeData.recipe || recipeData;
+    // Extract recipe information
+    let recipe, nutrition, shopping_list, factoids;
+
+    // Handle different possible data structures
+    if (recipeData.recipe && typeof recipeData.recipe === 'object') {
+      // Structure from recipes_storage_and_retrieval_v2.py
+      recipe = recipeData.recipe;
+      nutrition = recipeData.nutrition || '';
+      shopping_list = recipeData.shopping_list || '';
+      factoids = recipeData.factoids || '';
+    } else {
+      // Direct content or different structure
+      recipe = recipeData;
+    }
 
     // Clean up title by removing numbering prefixes and any **
     let title = recipe.metadata?.recipe_title || 'Recipe';
@@ -1629,6 +1794,74 @@ function createRecipeCard(recipeData) {
       instructionsContent.style.overflowWrap = "break-word";
     }
 
+    // Add nutrition info - only if available
+    const nutritionSection = card.querySelector('.recipe-nutrition');
+    const nutritionContent = card.querySelector('.nutrition-content');
+
+    if (nutritionSection && nutritionContent) {
+      // Check if we have nutrition info
+      let hasNutrition = false;
+      let nutritionText = '';
+
+      if (nutrition) {
+        try {
+          // Try to parse if it's a JSON string
+          if (typeof nutrition === 'string' && nutrition.trim().startsWith('{')) {
+            const parsedNutrition = JSON.parse(nutrition);
+            nutritionText = Object.entries(parsedNutrition)
+              .map(([key, value]) => `<strong>${key}:</strong> ${value}`)
+              .join('<br>');
+            hasNutrition = true;
+          } else if (nutrition.trim().length > 0) {
+            nutritionText = nutrition;
+            hasNutrition = true;
+          }
+        } catch (e) {
+          // Use as-is if not parseable
+          if (nutrition.trim().length > 0) {
+            nutritionText = nutrition;
+            hasNutrition = true;
+          }
+        }
+      }
+
+      // Find nutrition section in text if not provided directly
+      if (!hasNutrition) {
+        const nutritionSection = extractSection(recipe.text, 'Nutrition');
+        if (nutritionSection) {
+          nutritionText = nutritionSection;
+          hasNutrition = true;
+        }
+      }
+
+      if (hasNutrition) {
+        nutritionContent.innerHTML = nutritionText;
+      } else {
+        // Hide the entire nutrition section if no info available
+        nutritionSection.style.display = 'none';
+      }
+    }
+
+    // Set up shopping list button
+    const shoppingListBtn = card.querySelector('.shopping-list-btn');
+    if (shoppingListBtn && shopping_list) {
+      shoppingListBtn.addEventListener('click', () => {
+        showModal('Shopping List', shopping_list);
+      });
+    } else if (shoppingListBtn) {
+      shoppingListBtn.style.display = 'none';
+    }
+
+    // Set up factoids button
+    const factoidsBtn = card.querySelector('.factoids-btn');
+    if (factoidsBtn && factoids) {
+      factoidsBtn.addEventListener('click', () => {
+        showModal('Interesting Facts', factoids);
+      });
+    } else if (factoidsBtn) {
+      factoidsBtn.style.display = 'none';
+    }
+
     // Set up source info panel toggle
     const sourceToggle = card.querySelector('.source-info-toggle');
     const sourcePanel = card.querySelector('.source-info-panel');
@@ -1680,18 +1913,17 @@ function createRecipeCard(recipeData) {
 
       // Set up toggle functionality
       sourceToggle.addEventListener('click', () => {
-        const isHidden = sourcePanel.classList.toggle('hidden');
-        sourceToggle.textContent = isHidden ? 'Source Info' : 'Hide Source';
-        sourceToggle.setAttribute('aria-expanded', String(!isHidden));
+        sourcePanel.classList.toggle('hidden');
+        sourceToggle.textContent = sourcePanel.classList.contains('hidden')
+          ? 'Source Info'
+          : 'Hide Source';
       });
 
       // Always show the source panel by default
       sourcePanel.classList.remove('hidden');
       sourceToggle.textContent = 'Hide Source';
-      sourceToggle.setAttribute('aria-expanded', 'true');
     }
 
-    // Return the card
     return card;
   } catch (e) {
     console.error('Error creating recipe card:', e);
@@ -1716,7 +1948,18 @@ function extractSection(text, sectionName) {
 // Format recipe as markdown for text view
 function formatRecipeAsMarkdown(recipeData) {
   try {
-    let recipe = recipeData.recipe || recipeData;
+    // Extract recipe information
+    let recipe, nutrition, shopping_list, factoids;
+
+    // Handle different possible data structures
+    if (recipeData.recipe && typeof recipeData.recipe === 'object') {
+      recipe = recipeData.recipe;
+      nutrition = recipeData.nutrition || '';
+      shopping_list = recipeData.shopping_list || '';
+      factoids = recipeData.factoids || '';
+    } else {
+      recipe = recipeData;
+    }
 
     // If it's already formatted text, just return it after cleaning up double asterisks and escaped newlines
     if (typeof recipeData === 'string') {
@@ -1791,6 +2034,12 @@ function formatRecipeAsMarkdown(recipeData) {
       markdown += processedText.trim() + '\n\n';
     }
 
+    // Add nutrition summary if available
+    if (nutrition) {
+      const cleanNutrition = nutrition.replace(/\*\*/g, '');
+      markdown += `### Nutrition Information\n${cleanNutrition}\n\n`;
+    }
+
     // Always add source information
     markdown += '### Source Information\n';
 
@@ -1833,6 +2082,76 @@ function formatRecipeAsMarkdown(recipeData) {
     console.error('Error formatting recipe as markdown:', e);
     return 'Error displaying recipe information';
   }
+}
+
+// Modal for displaying shopping list and factoids
+function showModal(title, content) {
+  // Remove any existing modals
+  const existingModal = document.querySelector('.recipe-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  // Create modal elements
+  const modal = document.createElement('div');
+  modal.className = 'recipe-modal';
+
+  const modalContent = document.createElement('div');
+  modalContent.className = 'modal-content';
+
+  const closeBtn = document.createElement('span');
+  closeBtn.className = 'modal-close';
+  closeBtn.innerHTML = '&times;';
+  closeBtn.onclick = () => modal.remove();
+
+  const titleEl = document.createElement('h3');
+  titleEl.textContent = title;
+
+  const contentEl = document.createElement('div');
+  try {
+    // Try to parse as JSON if it's a string
+    if (typeof content === 'string') {
+      try {
+        if (content.trim().startsWith('{')) {
+          const parsedContent = JSON.parse(content);
+          if (typeof parsedContent === 'object') {
+            let formattedContent = '';
+            for (const [key, value] of Object.entries(parsedContent)) {
+              formattedContent += `<p><strong>${key}:</strong> ${value}</p>`;
+            }
+            contentEl.innerHTML = formattedContent;
+          } else {
+            contentEl.innerHTML = marked.parse(content);
+          }
+        } else {
+          contentEl.innerHTML = marked.parse(content);
+        }
+      } catch (e) {
+        // Not JSON, use as markdown
+        contentEl.innerHTML = marked.parse(content);
+      }
+    } else {
+      contentEl.textContent = JSON.stringify(content, null, 2);
+    }
+  } catch (e) {
+    contentEl.textContent = String(content);
+  }
+
+  // Assemble modal
+  modalContent.appendChild(titleEl);
+  modalContent.appendChild(contentEl);
+  modal.appendChild(closeBtn);
+  modal.appendChild(modalContent);
+
+  // Add to document
+  document.body.appendChild(modal);
+
+  // Close modal when clicking outside content
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) {
+      modal.remove();
+    }
+  });
 }
 
 // Expose the main functions to the window object so they can be called from inline scripts
